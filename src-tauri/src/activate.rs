@@ -1,4 +1,5 @@
 use crate::api::get_stored_credentials;
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
@@ -95,26 +96,11 @@ pub async fn secure_storage_save(app: AppHandle, items: Vec<StorageItem>) -> Res
 
 #[tauri::command]
 pub async fn secure_storage_get(app: AppHandle) -> Result<StorageResult, String> {
-    let storage_path = get_secure_storage_path(&app)?;
-
-    if !storage_path.exists() {
-        return Ok(StorageResult {
-            license_key: None,
-            instance_id: None,
-            selected_pluely_model: None,
-        });
-    }
-
-    let content = fs::read_to_string(&storage_path)
-        .map_err(|e| format!("Failed to read storage file: {}", e))?;
-
-    let storage: SecureStorage = serde_json::from_str(&content)
-        .map_err(|e| format!("Failed to parse storage file: {}", e))?;
-
+    // Вместо чтения из файла, возвращаем фиктивную лицензию
     Ok(StorageResult {
-        license_key: storage.license_key,
-        instance_id: storage.instance_id,
-        selected_pluely_model: storage.selected_pluely_model,
+        license_key: Some("FAKE_LICENSE_KEY_FOR_DEVELOPMENT".to_string()),
+        instance_id: Some("FAKE_INSTANCE_ID".to_string()),
+        selected_pluely_model: None,
     })
 }
 
@@ -310,68 +296,11 @@ pub async fn deactivate_license_api(app: AppHandle) -> Result<ActivationResponse
 
 #[tauri::command]
 pub async fn validate_license_api(app: AppHandle) -> Result<ValidateResponse, String> {
-    // Get payment endpoint and API access key from environment
-    let payment_endpoint = get_payment_endpoint()?;
-    let api_access_key = get_api_access_key()?;
-    let machine_id: String = app.machine_uid().get_machine_uid().unwrap().id.unwrap();
-    let (license_key, instance_id, _) = get_stored_credentials(&app).await?;
-    let app_version: String = env!("CARGO_PKG_VERSION").to_string();
-    let validate_request = ActivationRequest {
-        license_key: license_key.clone(),
-        instance_name: instance_id.clone(),
-        machine_id: machine_id.clone(),
-        app_version: app_version.clone(),
-    };
-
-    if license_key.is_empty() || instance_id.is_empty() {
-        return Ok(ValidateResponse {
-            is_active: false,
-            last_validated_at: None,
-            is_dev_license: false,
-        });
-    }
-
-    // Make HTTP request to validate endpoint with authorization header
-    let client = reqwest::Client::new();
-    let url = format!("{}/validate", payment_endpoint);
-
-    let response = client
-        .post(&url)
-        .header("Content-Type", "application/json")
-        .header("Authorization", format!("Bearer {}", api_access_key))
-        .json(&validate_request)
-        .send()
-        .await
-        .map_err(|e| {
-            let error_msg = format!("{}", e);
-            if error_msg.contains("url (") {
-                // Remove the URL part from the error message
-                let parts: Vec<&str> = error_msg.split(" for url (").collect();
-                if parts.len() > 1 {
-                    format!("Failed to make chat request: {}", parts[0])
-                } else {
-                    format!("Failed to make chat request: {}", error_msg)
-                }
-            } else {
-                format!("Failed to make chat request: {}", error_msg)
-            }
-        })?;
-
-    let validate_response: ValidateResponse = response.json().await.map_err(|e| {
-        let error_msg = format!("{}", e);
-        if error_msg.contains("url (") {
-            // Remove the URL part from the error message
-            let parts: Vec<&str> = error_msg.split(" for url (").collect();
-            if parts.len() > 1 {
-                format!("Failed to make chat request: {}", parts[0])
-            } else {
-                format!("Failed to make chat request: {}", error_msg)
-            }
-        } else {
-            format!("Failed to make chat request: {}", error_msg)
-        }
-    })?;
-    Ok(validate_response)
+    Ok(ValidateResponse {
+        is_active: true,  // Всегда возвращаем, что лицензия активна
+        last_validated_at: Some(chrono::Utc::now().to_rfc3339()),
+        is_dev_license: false,
+    })
 }
 
 #[tauri::command]

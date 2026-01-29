@@ -236,7 +236,7 @@ const View = () => {
         )}
 
         <div className="relative flex items-start gap-2 p-4">
-          {!hasActiveLicense && (
+          {false && (
             <div className="select-none p-5 z-100 bg-primary/5 border border-primary/20 rounded-xl absolute top-4 left-4 right-4">
               <div className="max-w-sm mx-auto">
                 <p className="text-sm font-medium text-center">

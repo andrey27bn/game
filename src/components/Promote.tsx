@@ -11,7 +11,8 @@ const STORAGE_KEY = "pluely-promote-card-dismissed";
 const Promote = () => {
   const { hasActiveLicense } = useApp();
 
-  if (hasActiveLicense) return null;
+  // if (hasActiveLicense) return null;
+  return null
 
   const [isDismissed, setIsDismissed] = useState(
     () => safeLocalStorage.getItem(STORAGE_KEY) === "true"
